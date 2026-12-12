@@ -4,7 +4,7 @@ set -o pipefail
 root=${DESTDIR:?}
 base=https://dl-cdn.alpinelinux.org/alpine/v3.24
 licenses=$root/usr/share/licenses
-mkdir -p "$root/bin" "$root/usr/lib" "$root/usr/share/qemu" "$licenses"
+mkdir -p "$root"/{bin,usr/lib,usr/libexec,usr/share/qemu} "$licenses"
 
 get() {
   local file=${1##*/}
@@ -28,7 +28,10 @@ for license in gpl-2.0.txt lgpl-2.1.txt; do
   cp "$license" "$licenses/"
 done
 
-install ix work/usr/bin/qemu-system-x86_64 "$root/bin"
+# QEMU finds its firmware relative to its real executable.
+install ix "$root/bin"
+install work/usr/bin/qemu-system-x86_64 "$root/usr/libexec"
+ln -sf ../usr/libexec/qemu-system-x86_64 "$root/bin/qemu-system-x86_64"
 cp work/usr/share/qemu/{bios-256k.bin,bios-microvm.bin,kvmvapic.bin,linuxboot_dma.bin,\
 qboot.rom,vgabios-stdvga.bin,efi-e1000.rom} "$root/usr/share/qemu/"
 
