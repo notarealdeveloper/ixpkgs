@@ -1,0 +1,28 @@
+#!/bin/bash
+set -eu
+v=2.36.0
+base=nix-$v-x86_64-linux
+url=https://releases.nixos.org/nix/nix-$v/$base.tar.xz
+mkdir -p work
+test -s work/source || { curl -fLSs "$url" -o work/new && mv work/{new,source}; }
+
+mkdir -p "$DESTDIR"/{nix/bin,bin}
+install run "$DESTDIR/nix/"
+tar xf work/source --no-same-owner --strip-components=1 -C "$DESTDIR/nix" "$base/store" "$base/.reginfo"
+cd "$DESTDIR/nix"
+awk 'NR==1 || n==0 {print; getline; getline; getline; print; getline; print; n=$0; next} {print; n--}' .reginfo > refs
+rm .reginfo
+mkdir -p var/nix/gcroots
+for type in nix-$v nss-cacert-'*'; do
+    set -- store/*-$type
+    test "$#" = 1 && test -d "$1" || exit 1
+    case "$type" in
+        nix-*) ref=nix; ln -s "/nix/$1/bin" nixbin ;;
+        *) ref=certs; ln -s "/nix/$1/etc/ssl/certs/ca-bundle.crt" cacert ;;
+    esac
+    ln -s "/nix/$1" "var/nix/gcroots/ix-$ref"
+done
+for cmd in store/*-nix-$v/bin/*; do
+    ln -s ../run "bin/${cmd##*/}"
+done
+ln -sf "../nix/$(echo store/*-busybox-*/bin/ash)" ../bin/sh

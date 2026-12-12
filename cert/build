@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+file=cacert-2026-11-05.pem
+if [[ ! -s $file ]]; then
+  curl -fsSL --proto '=https' --retry 3 -o "$file.part" "https://curl.se/ca/$file"
+  mv "$file.part" "$file"
+fi
+ssl=${DESTDIR:?}/etc/ssl
+mkdir -p "$ssl/certs"
+install -m644 "$file" "$ssl/cert.pem"
+ln -sfn ../cert.pem "$ssl/certs/ca-certificates.crt"
