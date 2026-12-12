@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 enum { sector=2048, pvd=16, little=19, big, root, catalog, config, loader };
 typedef unsigned char byte;
@@ -92,7 +93,15 @@ int main(int argc, char **argv)
   }
   if (argc != 1 && argc != 4 && argc != 5)
     fail("usage: iso [--keyboard] [linux initrd output.iso [loader-dir]]");
-  const char *dir = argc == 5 ? argv[4] : "/usr/lib/iso";
+  char path[4096];
+  const char *dir = "/usr/lib/iso";
+  ssize_t len = readlink("/proc/self/exe", path, sizeof path - 32);
+  if (len > 0 && len < sizeof path - 32) {
+    path[len] = 0;
+    strcpy(strrchr(path, '/') + 1, "../usr/lib/iso");
+    if (!access(path, R_OK)) dir = path;
+  }
+  if (argc == 5) dir = argv[4];
   const char *dest = argc == 1 ? "ix.iso" : argv[3];
   memcpy(image[config], cfg, strlen(cfg));
   struct file bios = input(dir, "limine-bios-cd.bin");
