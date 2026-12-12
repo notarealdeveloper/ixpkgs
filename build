@@ -5,6 +5,7 @@ mkdir -p work
 test -s work/source || { curl -fLSs "$url" -o work/new && mv work/{new,source}; }
 tar xf work/source --strip-components=1 -C work
 
+pkg=$PWD
 cd "$DESTDIR"
 mkdir -p bin dev etc home/ix mnt proc root run sys tmp usr/{lib,src} var
 chmod 1777 tmp
@@ -18,9 +19,14 @@ printf '%s\n' root:x:0:0:root:/root:/bin/sh ix:x:1000:1000:ix:/home/ix:/bin/sh >
 printf '%s\n' root:x:0: tty:x:5: ix:x:1000: > etc/group
 echo '127.0.0.1 localhost ix' > etc/hosts
 touch etc/resolv.conf
-install "$OLDPWD/init" .
+install "$pkg/init" .
 
-cd "$OLDPWD/work"
+cd "$pkg/work"
+mkdir -p headers
+for inc in /usr/include/{linux,asm-generic,mtd,scsi} /usr/include/{,x86_64-linux-gnu/}asm; do
+    if [[ -d $inc ]]; then ln -sfn "$inc" headers/; fi
+done
+export CFLAGS="-idirafter $PWD/headers"
 export CC=musl-gcc LDFLAGS=-static CPUS=${JOBS:-4}
 printf 'CONFIG_%s=y\n' SH ROUTE STTY VI TR AWK DHCP DHCPD > options
 make defconfig KCONFIG_ALLCONFIG=options

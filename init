@@ -71,6 +71,8 @@ if [ "$KEEP" = 1 ]; then
     mount --bind /mnt/nix /nix || stop
   fi
   echo 'Keeping /home/ix and any Nix store on /dev/vda'
+elif [ -d /usr/src/ix ]; then
+  mount -t tmpfs -o mode=0700,size=80% tmpfs /home/ix || stop
 fi
 if [ "$KEEP" != 1 ] && [ -x /bin/burn ]; then
   case "$DISK" in
