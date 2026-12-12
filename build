@@ -1,0 +1,40 @@
+#!/bin/bash
+set -eu
+set -o pipefail
+root=${DESTDIR:?}
+base=https://dl-cdn.alpinelinux.org/alpine/v3.24
+licenses=$root/usr/share/licenses
+mkdir -p "$root/bin" "$root/usr/lib" "$root/usr/share/qemu" "$licenses"
+
+get() {
+  local file=${1##*/}
+  if [[ ! -s $file ]]; then
+    curl -fsSL --proto '=https' --retry 3 -o "$file.part" "$1"
+    mv "$file.part" "$file"
+  fi
+}
+
+rm -rf work
+mkdir work
+while read -r pkg; do
+  file=${pkg##*/}.apk
+  get "$base/${pkg%/*}/x86_64/$file"
+  tar --no-same-owner --warning=no-unknown-keyword -xzf "$file" -C work --exclude='.*'
+  tar --warning=no-unknown-keyword -xOzf "$file" .PKGINFO |
+    sed -nE '/^(pkgname|pkgver|url|license) = /p'
+done < packages > "$licenses/qemu-packages"
+for license in gpl-2.0.txt lgpl-2.1.txt; do
+  get "https://www.gnu.org/licenses/old-licenses/$license"
+  cp "$license" "$licenses/"
+done
+
+install ix work/usr/bin/qemu-system-x86_64 "$root/bin"
+cp work/usr/share/qemu/{bios-256k.bin,bios-microvm.bin,kvmvapic.bin,linuxboot_dma.bin,\
+qboot.rom,vgabios-stdvga.bin,efi-e1000.rom} "$root/usr/share/qemu/"
+
+# Ask the loader which files this emulator actually needs.
+cd work
+cp -a lib/* "$root/usr/lib/"
+lib/ld-musl-x86_64.so.1 --library-path lib:usr/lib --list usr/bin/qemu-system-x86_64 |
+  awk '$3 ~ /^usr\/lib\// { print $3 }' |
+  while read -r file; do cp -L "$file" "$root/usr/lib/"; done
