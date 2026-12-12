@@ -1,0 +1,30 @@
+#!/bin/bash
+set -eu
+root=$(realpath "${DESTDIR:?}")
+release=rust-v0.177.3
+archive=codex-package-x86_64-unknown-linux-musl.tar.gz
+mkdir -p "$release"
+cd "$release"
+
+get() {
+  local file=${1##*/}
+  if [[ ! -s $file ]]; then
+    curl -fsSL --proto '=https' --retry 3 -o "$file.part" "$1"
+    mv "$file.part" "$file"
+  fi
+}
+
+get "https://github.com/openai/codex/releases/download/$release/$archive"
+for file in LICENSE NOTICE; do
+  get "https://raw.githubusercontent.com/openai/codex/$release/$file"
+done
+
+dir=$root/opt/codex
+mkdir -p "$dir" "$root/bin"
+tar xf "$archive" -C "$dir" --no-same-owner \
+  bin codex-package.json codex-path/rg codex-resources/bwrap ||
+  { rm "$archive"; exit 1; }
+install -m644 LICENSE NOTICE "$dir/"
+ln -sfn ../opt/codex/bin/codex "$root/bin/codex"
+ln -sfn ../opt/codex/codex-path/rg "$root/bin/rg"
+ln -sfn ../opt/codex/codex-resources/bwrap "$root/bin/bwrap"
