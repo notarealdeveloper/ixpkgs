@@ -27,6 +27,7 @@ linux=(make -s -C "$tree" ARCH=x86 O="$k" -j"${JOBS:-4}")
 "${linux[@]}" bzImage headers
 
 install -Dm644 "$k/arch/x86/boot/bzImage" "$dst/boot/linux"
+echo mac80211_hwsim.radios=0 > "$dst/boot/cmdline"
 cp -a "$k"/usr/include/{linux,asm,asm-generic,mtd,scsi} "$dst/usr/include/"
 find "$dst/usr/include" -name '.*.cmd' -delete
 install -Dm755 "$pkg/kernel" "$dst/bin/kernel"
