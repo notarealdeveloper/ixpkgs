@@ -7,13 +7,13 @@ cp -R "$IX/bin" "$IX/logos" "$IX/Makefile" "$out/"
 while read -r name url; do
     here=$IX/src/$name
     next=$out/src/$name
-    mkdir -p "$next/tree"
+    mkdir -p "$next"
     cp "$here/.url" "$next/"
     cp copy "$next/build"
     if [ -x "$here/install" ]; then cp "$here/install" "$next/"; fi
     (cd "$here/root"
         find . -type f ! -path './etc/*' > "$next/files"
-        find . ! -type f -o -path './etc/*' | cpio -pd "$next/tree"
+        find . ! -type f -o -path './etc/*' | cpio -o -H newc > "$next/tree"
     )
 done < "$IX/src/.plan"
 cp copy "$out/src/${PWD##*/}/copy"

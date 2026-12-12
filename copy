@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
-cp -a tree/. "$DESTDIR/"
+(cd "$DESTDIR" && cpio -idu --no-preserve-owner) < tree
 (cd / && cpio -pdu --no-preserve-owner "$DESTDIR") < files
